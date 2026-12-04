@@ -11,7 +11,7 @@ description: "Describe Ferret-facing module functions with Go documentation comm
 Ferret modules implemented in Go can expose APIs whose FQL signatures are not clear from their Go declarations. A variadic Go function such as:
 
 ```go
-func Decode(ctx context.Context, args ...runtime.Value) (runtime.Value, error)
+func Decode(ctx runtime.CallContext, args ...runtime.Value) (runtime.Value, error)
 ```
 
 may expose this Ferret API:
@@ -37,7 +37,7 @@ Start with ordinary Go documentation prose. The first sentence should begin with
 //
 // @param data {String|Binary} XML content.
 // @return {Object} Normalized XML document.
-func Decode(ctx context.Context, args ...runtime.Value) (runtime.Value, error) {
+func Decode(ctx runtime.CallContext, args ...runtime.Value) (runtime.Value, error) {
 	return decode(ctx, args)
 }
 ```
@@ -132,7 +132,7 @@ Keep the standard Go `Deprecated:` paragraph so Go tooling recognizes the declar
 // @param data {String} XML content.
 // @return {Object} Normalized XML document.
 // @deprecated Use Decode instead.
-func OldDecode(ctx context.Context, args ...runtime.Value) (runtime.Value, error) {
+func OldDecode(ctx runtime.CallContext, args ...runtime.Value) (runtime.Value, error) {
 	return decode(ctx, args)
 }
 ```

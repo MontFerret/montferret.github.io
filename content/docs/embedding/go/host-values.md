@@ -163,12 +163,12 @@ func (l *Label) Copy() runtime.Value {
 }
 {{</ code >}}
 
-Register a function that returns it. This snippet also imports `context` and the root `ferret` package:
+Import the root `ferret` package to register a function that returns a label.
 
 {{< code lang="go" >}}
 engine, err := ferret.New(
     ferret.WithFunctionsRegistrar(func(ns runtime.Namespace) {
-        ns.Function().A1().Add("label", func(ctx context.Context, arg runtime.Value) (runtime.Value, error) {
+        ns.Function().A1().Add("label", func(ctx runtime.CallContext, arg runtime.Value) (runtime.Value, error) {
             text, err := runtime.CastArg[runtime.String](arg, 0)
             if err != nil {
                 return nil, err
@@ -519,7 +519,7 @@ func run() (err error) {
     engine, err := ferret.New(
         ferret.WithFunctionsRegistrar(func(ns runtime.Namespace) {
             db := ns.Namespace("db")
-            db.Function().A0().Add("open", func(ctx context.Context) (runtime.Value, error) {
+            db.Function().A0().Add("open", func(ctx runtime.CallContext) (runtime.Value, error) {
                 return NewStore(), nil
             })
         }),
