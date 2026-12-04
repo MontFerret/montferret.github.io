@@ -262,7 +262,7 @@ A value of 0 disables the limit for `WithMaxActiveSessions` and
 
 ## Sandboxed components
 
-Sandboxed components control how scripts access host resources outside the Ferret runtime. Configure each component independently according to what the embedding application should allow. The engine adds the configured components to the `context.Context` passed to functions during execution.
+Sandboxed components control how scripts access host resources outside the Ferret runtime. Configure each component independently according to what the embedding application should allow. Host functions can access the configured components through their `runtime.CallContext`.
 
 ### File system
 
@@ -285,13 +285,11 @@ Retrieve the configured file system from the function context. Prefer the narrow
 package files
 
 import (
-    "context"
-
     ferretfs "github.com/MontFerret/ferret/v2/pkg/fs"
     "github.com/MontFerret/ferret/v2/pkg/runtime"
 )
 
-func ReadFile(ctx context.Context, pathArg runtime.Value) (runtime.Value, error) {
+func ReadFile(ctx runtime.CallContext, pathArg runtime.Value) (runtime.Value, error) {
     path, err := runtime.CastArg[runtime.String](pathArg, 0)
     if err != nil {
         return runtime.None, err
@@ -483,14 +481,12 @@ Retrieve the configured HTTP client from the function context and pass the same 
 package request
 
 import (
-    "context"
-
     ferretnet "github.com/MontFerret/ferret/v2/pkg/net"
     ferrethttp "github.com/MontFerret/ferret/v2/pkg/net/http"
     "github.com/MontFerret/ferret/v2/pkg/runtime"
 )
 
-func FetchStatus(ctx context.Context, urlArg runtime.Value) (runtime.Value, error) {
+func FetchStatus(ctx runtime.CallContext, urlArg runtime.Value) (runtime.Value, error) {
     url, err := runtime.CastArg[runtime.String](urlArg, 0)
     if err != nil {
         return runtime.None, err
