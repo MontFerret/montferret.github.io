@@ -21,11 +21,11 @@ The most direct way to add functions is `WithFunctionsRegistrar`. The callback r
 {{< code lang="go" >}}
 engine, err := ferret.New(
     ferret.WithFunctionsRegistrar(func(ns runtime.Namespace) {
-        ns.Function().A0().Add("now_unix", func(ctx context.Context) (runtime.Value, error) {
+        ns.Function().A0().Add("now_unix", func(ctx runtime.CallContext) (runtime.Value, error) {
             return runtime.NewInt(int(time.Now().Unix())), nil
         })
 
-        ns.Function().A1().Add("double", func(ctx context.Context, arg runtime.Value) (runtime.Value, error) {
+        ns.Function().A1().Add("double", func(ctx runtime.CallContext, arg runtime.Value) (runtime.Value, error) {
             n, err := runtime.CastArg[runtime.Int](arg, 0)
             if err != nil {
                 return nil, err
@@ -45,7 +45,7 @@ return { timestamp: now_unix(), doubled: double(21) }
 
 ## Function signatures
 
-Ferret provides typed function signatures for each arity:
+Each registered Go function takes a `runtime.CallContext` as its first parameter. Pass it to Go APIs that accept `context.Context` to propagate deadlines, cancellation, and request values.
 
 | Builder method | Go signature | FQL call |
 |---------------|-------------|----------|
@@ -58,6 +58,22 @@ Ferret provides typed function signatures for each arity:
 
 Fixed-arity functions (`A0` through `A4`) automatically validate the argument count. Variadic functions (`Var`) receive a slice and must validate the count themselves.
 
+### Calling a function from Go
+
+Use `runtime.NewDirectCallContext` when calling a host function with a Go context. The caller keeps ownership of any value it lends to the function.
+
+{{< code lang="go" >}}
+func identity(_ runtime.CallContext, value runtime.Value) (runtime.Value, error) {
+    return value, nil
+}
+
+func callIdentity(parent context.Context) (runtime.Value, error) {
+    return identity(runtime.NewDirectCallContext(parent), runtime.Int(42))
+}
+{{</ code >}}
+
+Contexts created by `NewDirectCallContext` and those supplied by production VM calls currently return `runtime.ErrOwnershipUnavailable` from `Adopt`.
+
 ## Namespaces
 
 Use `WithNamespace` with a library builder to create a named group of functions. Choose a namespace that does not collide with built-ins such as `crypto::`:
@@ -66,13 +82,13 @@ Use `WithNamespace` with a library builder to create a named group of functions.
 lib := runtime.NewLibrary()
 ns := lib.Namespace("digest_demo")
 
-ns.Function().A1().Add("md5", func(ctx context.Context, arg runtime.Value) (runtime.Value, error) {
+ns.Function().A1().Add("md5", func(ctx runtime.CallContext, arg runtime.Value) (runtime.Value, error) {
     input := arg.String()
     hash := md5.Sum([]byte(input))
     return runtime.NewString(hex.EncodeToString(hash[:])), nil
 })
 
-ns.Function().A1().Add("sha256", func(ctx context.Context, arg runtime.Value) (runtime.Value, error) {
+ns.Function().A1().Add("sha256", func(ctx runtime.CallContext, arg runtime.Value) (runtime.Value, error) {
     input := arg.String()
     hash := sha256.Sum256([]byte(input))
     return runtime.NewString(hex.EncodeToString(hash[:])), nil
@@ -99,7 +115,7 @@ Namespaces can be nested. A namespace created with `ns.Namespace("sub")` produce
 For variadic functions, use the validation helpers from the `runtime` package to check argument count and types:
 
 {{< code lang="go" >}}
-fns.Var().Add("concat_with", func(ctx context.Context, args ...runtime.Value) (runtime.Value, error) {
+fns.Var().Add("concat_with", func(ctx runtime.CallContext, args ...runtime.Value) (runtime.Value, error) {
     // At least 2 arguments: separator + one or more values
     if err := runtime.ValidateArgs(args, 2, runtime.MaxArgs); err != nil {
         return nil, err
@@ -186,16 +202,16 @@ func run() (err error) {
     lib := runtime.NewLibrary()
     ns := lib.Namespace("text")
 
-    ns.Function().A1().Add("title_case", func(ctx context.Context, arg runtime.Value) (runtime.Value, error) {
+    ns.Function().A1().Add("title_case", func(ctx runtime.CallContext, arg runtime.Value) (runtime.Value, error) {
         return runtime.NewString(strings.Title(arg.String())), nil
     })
 
-    ns.Function().A2().Add("wrap", func(ctx context.Context, text, wrapper runtime.Value) (runtime.Value, error) {
+    ns.Function().A2().Add("wrap", func(ctx runtime.CallContext, text, wrapper runtime.Value) (runtime.Value, error) {
         w := wrapper.String()
         return runtime.NewString(w + text.String() + w), nil
     })
 
-    ns.Function().Var().Add("join", func(ctx context.Context, args ...runtime.Value) (runtime.Value, error) {
+    ns.Function().Var().Add("join", func(ctx runtime.CallContext, args ...runtime.Value) (runtime.Value, error) {
         if err := runtime.ValidateArgs(args, 1, runtime.MaxArgs); err != nil {
             return nil, err
         }

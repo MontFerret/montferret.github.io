@@ -185,8 +185,6 @@ Add `kv::open`, `kv::set`, and `kv::get` with the SDK's declarative registration
 package lib
 
 import (
-    "context"
-
     "github.com/acme/ferret-kvplugin/core"
 
     "github.com/MontFerret/ferret/v2/pkg/runtime"
@@ -203,13 +201,13 @@ func RegisterLib(namespace runtime.Namespace, maxSize int) error {
 }
 
 func openWithMaxSize(maxSize int) runtime.Function0 {
-    return sdk.Bind0(func(context.Context) (*core.Cache, error) {
+    return sdk.Bind0(func(runtime.CallContext) (*core.Cache, error) {
         return core.NewCache(maxSize), nil
     })
 }
 
 func Set(
-    _ context.Context,
+    _ runtime.CallContext,
     cache *core.Cache,
     key runtime.String,
     value runtime.Value,
@@ -222,7 +220,7 @@ func Set(
 }
 
 func Get(
-    _ context.Context,
+    _ runtime.CallContext,
     cache *core.Cache,
     key runtime.String,
 ) (runtime.Value, error) {
@@ -237,7 +235,7 @@ func Get(
 
 `sdk.RegisterFunctions` validates the complete definition set before changing the namespace. A duplicate name and arity, nil handler, or invalid definition therefore cannot leave a partially registered library.
 
-`sdk.Bind0` through `sdk.Bind4` adapt fixed-arity functions whose arguments and results already implement `runtime.Value`. Here the binders validate `*core.Cache` and `runtime.String` arguments and attach the correct argument position to type errors.
+`sdk.Bind0` through `sdk.Bind4` take a function whose first parameter is `runtime.CallContext`. Its FQL arguments and result implement `runtime.Value`. Here the binders validate `*core.Cache` and `runtime.String` arguments and attach the correct argument position to type errors.
 
 For a variadic function, validate its arity with `runtime.ValidateArgs`, then use `sdk.DecodeArg` for required arguments and `sdk.DecodeArgOr` for optional arguments. Those decoding helpers also support native Go values and structured options, but they are unnecessary for these fixed-arity handlers.
 

@@ -415,7 +415,7 @@ func (app *App) Close() error {
     return errors.Join(planErr, engineErr)
 }
 
-func normalize(_ context.Context, arg runtime.Value) (runtime.Value, error) {
+func normalize(_ runtime.CallContext, arg runtime.Value) (runtime.Value, error) {
     value, err := runtime.CastArg[runtime.String](arg, 0)
     if err != nil {
         return nil, err
