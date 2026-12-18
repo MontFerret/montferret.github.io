@@ -24,6 +24,10 @@ GitHub Discussions is the preferred place for general questions and community co
 
 [→ Ask a Question](https://github.com/MontFerret/ferret/discussions/categories/q-a)
 
+## Telegram
+
+For informal chat, join the [Ferret Telegram group](https://t.me/montferret_chat).
+
 ## Report a Bug
 
 If you’ve found a bug, unexpected behavior, or a regression, please open an issue on GitHub.
